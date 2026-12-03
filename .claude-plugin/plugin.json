@@ -1,6 +1,6 @@
 {
   "name": "ai-news",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Weekly AI digest for senior engineers: geopolitics, trends, popular skills, learning resources and AI security, written as an HTML report that remembers past issues. Designed to run on a schedule.",
   "author": {
     "name": "Dan Knopp",

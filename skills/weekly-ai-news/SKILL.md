@@ -172,11 +172,42 @@ the example comment and example item.
    python3 TOOLS index --dir OUT
    ```
 
-## 6. Finish
+## 6. Publish as a Claude artifact (when available)
 
-Reply with the path to the report, the headline, the TL;DR bullets, anything pruned, and any
-section that came up empty or any source that failed. Do not paste the full
-report into the chat.
+Skip this step if no Claude artifacts publishing tool (`publish_files` from the
+claude-artifacts server) is available in this session. It is optional; the local
+report is the main output.
+
+Artifacts let the user read the issue on their phone in the Claude app. Keep one
+artifact titled **AI Weekly** and republish it each week, so its link never
+changes.
+
+1. Stage the report. Artifacts can't load remote images or files outside the
+   artifact, so this copies the report and the images it uses into
+   `OUT/artifact/` and removes the links that only work locally:
+   ```
+   python3 TOOLS artifact --dir OUT --week WEEK_END
+   ```
+   The output lists `files` as `{as, path}` pairs, ready for `publish_files`.
+2. Find the artifact. Read `OUT/artifact.json` (`{"slug", "url", "week"}`). If
+   it is missing, look for one of the user's own artifacts titled exactly
+   `AI Weekly` (`list_artifacts` with query `AI Weekly`). Then call
+   `get_artifact` for its current `version` and `read` value.
+3. Publish with `publish_files`, using all the staged files and `label` WEEK_END:
+   - **New artifact:** pass `title` "AI Weekly" and `icon` "news".
+   - **Existing artifact:** pass `slug`, `base_version` and `mode` "replace", so
+     last week's images are removed. If `read` is not `owner`, also pass
+     `shared_live` with that value. Do not pass a title.
+4. Write `{"slug", "url", "week": WEEK_END}` to `OUT/artifact.json`.
+
+If publishing is refused (for example, the session can't read `OUT`), skip it
+and say why in the reply. Never put the report anywhere else instead.
+
+## 7. Finish
+
+Reply with the path to the report, the artifact link (if published), the
+headline, the TL;DR bullets, anything pruned, and any section that came up
+empty or any source that failed. Do not paste the full report into the chat.
 
 ## Rules
 

@@ -19,6 +19,9 @@ Subcommands
   shortcut --dir DIR [--name NAME] [--browser PATH]
       Windows: put a desktop shortcut that opens DIR/index.html as a Chrome
       (or Edge) app window, using the plugin's icon.
+  artifact --dir DIR [--week YYYY-MM-DD]
+      Stage a report (default: the latest) in DIR/artifact/ as index.html plus
+      its images, ready to publish as a Claude artifact.
 
 All output is JSON on stdout.
 """
@@ -434,6 +437,76 @@ Write-Output $lnk
                "arguments": f'--app="{url}"', "icon": icon}, sys.stdout, indent=2)
 
 
+# --- artifact --------------------------------------------------------------
+
+# Artifact pages can't load remote images, and the viewer sets data-theme on the
+# root instead of relying only on prefers-color-scheme.
+ARTIFACT_CSS = """
+  :root[data-theme=dark] { --bg: #111214; --card: #1a1b1e; --text: #e8e8ea; --muted: #a0a3a8;
+                           --border: #2c2d31; --accent: #7c9cff; --chip: #23273a; color-scheme: dark; }
+  :root[data-theme=light] { --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #5f6368;
+                            --border: #e4e4e0; --accent: #3b5bdb; --chip: #eef1fb; color-scheme: light; }
+  body { overflow-x: clip; }
+"""
+ARTIFACT_IMG_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+THUMB_RE = re.compile(r'(<article class="item)(">\s*)<a class="thumb" href="[^"]*"><img src="([^"]*)"[^>]*></a>', re.S)
+
+
+def cmd_artifact(args):
+    """Stage one report as a self-contained folder ready to publish as a Claude artifact."""
+    import shutil
+
+    out_dir = os.path.abspath(os.path.expanduser(args.dir))
+    reports = os.path.join(out_dir, "reports")
+    if args.week:
+        week = args.week
+    else:
+        weeks = sorted(m.group(1) for m in map(REPORT_RE.match, os.listdir(reports)) if m) if os.path.isdir(reports) else []
+        if not weeks:
+            json.dump({"error": "No reports found. Run the weekly-ai-news skill first."}, sys.stdout, indent=2)
+            sys.exit(1)
+        week = weeks[-1]
+    src = os.path.join(reports, f"{week}.html")
+    if not os.path.exists(src):
+        json.dump({"error": f"{src} does not exist."}, sys.stdout, indent=2)
+        sys.exit(1)
+    with open(src, encoding="utf-8") as f:
+        page = f.read()
+
+    stage = os.path.join(out_dir, "artifact")
+    shutil.rmtree(stage, ignore_errors=True)
+    os.makedirs(os.path.join(stage, "img"))
+    files, dropped = [], []
+
+    def thumb(m):
+        img = m.group(3)
+        local = os.path.join(reports, *img.split("/"))
+        ext = os.path.splitext(img)[1].lower()
+        if img.startswith(("img/", "./img/")) and ext in ARTIFACT_IMG_EXT and os.path.isfile(local):
+            name = os.path.basename(local)
+            dst = os.path.join(stage, "img", name)
+            if not os.path.exists(dst):
+                shutil.copyfile(local, dst)
+                files.append({"as": f"img/{name}", "path": dst})
+            return m.group(0).replace(f'src="{img}"', f'src="img/{name}"')
+        dropped.append(img)  # remote or unsupported image: show the item without one
+        return f"{m.group(1)} noimg{m.group(2)}"
+
+    page = THUMB_RE.sub(thumb, page)
+    page = re.sub(r'<link rel="icon"[^>]*>\n?', "", page)
+    # Links to the index and older issues only work in the local folder.
+    page = re.sub(r'\s*· <a href="(?!https?:)[^"]*\.html">[^<]*</a>', "", page)
+    page = page.replace("</style>", ARTIFACT_CSS + "</style>", 1)
+
+    index = os.path.join(stage, "index.html")
+    with open(index, "w", encoding="utf-8") as f:
+        f.write(page)
+    files.insert(0, {"as": "index.html", "path": index})
+    h1 = H1_RE.search(page)
+    json.dump({"week": week, "headline": html.unescape(h1.group(1).strip()) if h1 else week,
+               "stage": stage, "files": files, "images_dropped": dropped}, sys.stdout, indent=2)
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -470,6 +543,11 @@ def main():
     s.add_argument("--name", default="AI Weekly")
     s.add_argument("--browser", help="path to chrome.exe (default: auto-detect Chrome, then Edge)")
     s.set_defaults(func=cmd_shortcut)
+
+    a = sub.add_parser("artifact")
+    a.add_argument("--dir", required=True)
+    a.add_argument("--week", help="report date YYYY-MM-DD (default: the latest)")
+    a.set_defaults(func=cmd_artifact)
 
     args = ap.parse_args()
     args.func(args)

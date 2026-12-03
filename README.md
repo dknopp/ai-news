@@ -32,6 +32,8 @@ their images and history entries, so the folder and the index stay small.
 ~/ai-news/                 (or $AI_NEWS_DIR)
   index.html               all issues with headline and TL;DR
   history.jsonl            stories already covered
+  artifact.json            link to the AI Weekly artifact (if published)
+  artifact/                latest issue staged for publishing
   reports/
     2026-12-04.html
     img/2026-12-04/…       downloaded article images
@@ -67,6 +69,17 @@ This adds an **AI Weekly** shortcut to your desktop. It opens the index page in
 its own Chrome app window, with no tabs or address bar, using the AI Weekly
 icon. It falls back to Edge if Chrome isn't installed. Pass a name to change
 the shortcut's label.
+
+### Read it on your phone (Claude artifact)
+
+If the session has Claude's artifact tools (the Claude desktop app does), each
+run also publishes the issue as a private artifact called **AI Weekly**. Every
+run republishes the same artifact, so its claude.ai link stays the same: bookmark
+it, or open it from the Claude mobile app. Only the latest issue is published;
+past issues remain in the local folder.
+
+The session must be able to read the output folder (`~/ai-news`). Run it from
+that folder, or add it to the session.
 
 ## Run it weekly
 
