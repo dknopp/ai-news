@@ -16,6 +16,9 @@ Subcommands
       (default 6).
   index --dir DIR
       Rebuild DIR/index.html listing every report with its headline and TL;DR.
+  shortcut --dir DIR [--name NAME] [--browser PATH]
+      Windows: put a desktop shortcut that opens DIR/index.html as a Chrome
+      (or Edge) app window, using the plugin's icon.
 
 All output is JSON on stdout.
 """
@@ -261,6 +264,21 @@ def cmd_prune(args):
 
 # --- index -----------------------------------------------------------------
 
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
+
+
+def install_favicon(out_dir):
+    """Copy the plugin's icon to OUT/favicon.ico (pages link to it there)."""
+    import shutil
+
+    src = os.path.join(ASSETS, "favicon.ico")
+    dst = os.path.join(out_dir, "favicon.ico")
+    if os.path.exists(src):
+        os.makedirs(out_dir, exist_ok=True)
+        shutil.copyfile(src, dst)
+        return dst
+    return None
+
 H1_RE = re.compile(r"<h1>(.*?)</h1>", re.S)
 RANGE_RE = re.compile(r'<div class="range">(.*?)</div>', re.S)
 TLDR_RE = re.compile(r'<div class="tldr">.*?<ul>(.*?)</ul>', re.S)
@@ -301,9 +319,9 @@ def cmd_index(args):
             })
     entries.sort(key=lambda e: e["date"], reverse=True)
 
-    tpl = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "template.html")
-    with open(tpl, encoding="utf-8") as f:
+    with open(os.path.join(ASSETS, "template.html"), encoding="utf-8") as f:
         base_css = STYLE_RE.search(f.read()).group(0)
+    install_favicon(args.dir)
 
     blocks = []
     for i, e in enumerate(entries):
@@ -324,6 +342,7 @@ def cmd_index(args):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Weekly for Engineers · All issues</title>
+<link rel="icon" href="favicon.ico">
 {base_css}
 {INDEX_CSS}
 </head>
@@ -343,6 +362,76 @@ def cmd_index(args):
     with open(out, "w", encoding="utf-8") as f:
         f.write(html_out)
     json.dump({"index": out, "issues": len(entries)}, sys.stdout, indent=2)
+
+
+# --- shortcut --------------------------------------------------------------
+
+BROWSERS = [
+    ("Chrome", r"Google\Chrome\Application\chrome.exe"),
+    ("Edge", r"Microsoft\Edge\Application\msedge.exe"),
+]
+
+
+def find_browser():
+    roots = [os.environ.get(k) for k in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")]
+    for name, rel in BROWSERS:
+        for root in roots:
+            if root:
+                path = os.path.join(root, rel)
+                if os.path.exists(path):
+                    return name, path
+    return None, None
+
+
+def cmd_shortcut(args):
+    """Create a desktop shortcut that opens index.html as a Chrome (or Edge) app window."""
+    import pathlib
+    import subprocess
+
+    if os.name != "nt":
+        json.dump({"error": "Desktop shortcuts are only supported on Windows."}, sys.stdout, indent=2)
+        sys.exit(1)
+
+    out_dir = os.path.abspath(os.path.expanduser(args.dir))
+    index = os.path.join(out_dir, "index.html")
+    if not os.path.exists(index):
+        json.dump({"error": f"{index} does not exist. Run the weekly-ai-news skill first."}, sys.stdout, indent=2)
+        sys.exit(1)
+    icon = install_favicon(out_dir)
+
+    if args.browser:
+        browser_name, browser = "custom", args.browser
+    else:
+        browser_name, browser = find_browser()
+    if not browser or not os.path.exists(browser):
+        json.dump({"error": "Chrome or Edge not found. Pass --browser with the path to chrome.exe."},
+                  sys.stdout, indent=2)
+        sys.exit(1)
+
+    url = pathlib.Path(index).as_uri()
+    # Paths go to PowerShell through environment variables, never through the script text.
+    env = dict(os.environ, AINEWS_NAME=args.name, AINEWS_TARGET=browser,
+               AINEWS_ARGS=f'--app="{url}"', AINEWS_ICON=icon or "", AINEWS_WORKDIR=out_dir)
+    ps = r"""
+$ErrorActionPreference = 'Stop'
+$desktop = [Environment]::GetFolderPath('Desktop')
+$lnk = Join-Path $desktop ($env:AINEWS_NAME + '.lnk')
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+$s.TargetPath = $env:AINEWS_TARGET
+$s.Arguments = $env:AINEWS_ARGS
+$s.WorkingDirectory = $env:AINEWS_WORKDIR
+$s.Description = 'AI Weekly for Engineers'
+if ($env:AINEWS_ICON) { $s.IconLocation = $env:AINEWS_ICON + ',0' }
+$s.Save()
+Write-Output $lnk
+"""
+    res = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                         env=env, capture_output=True, text=True)
+    if res.returncode != 0:
+        json.dump({"error": res.stderr.strip() or "PowerShell failed"}, sys.stdout, indent=2)
+        sys.exit(1)
+    json.dump({"shortcut": res.stdout.strip(), "browser": browser_name, "target": browser,
+               "arguments": f'--app="{url}"', "icon": icon}, sys.stdout, indent=2)
 
 
 def main():
@@ -375,6 +464,12 @@ def main():
     i.add_argument("--dir", required=True)
     i.add_argument("--keep-months", type=int, default=6)
     i.set_defaults(func=cmd_index)
+
+    s = sub.add_parser("shortcut")
+    s.add_argument("--dir", required=True)
+    s.add_argument("--name", default="AI Weekly")
+    s.add_argument("--browser", help="path to chrome.exe (default: auto-detect Chrome, then Edge)")
+    s.set_defaults(func=cmd_shortcut)
 
     args = ap.parse_args()
     args.func(args)

@@ -57,6 +57,17 @@ Requires Python 3 (standard library only) for the helper script.
 
 Then open `~/ai-news/index.html` in a browser.
 
+### Desktop shortcut (Windows)
+
+```
+/ai-news:install-shortcut
+```
+
+This adds an **AI Weekly** shortcut to your desktop. It opens the index page in
+its own Chrome app window, with no tabs or address bar, using the AI Weekly
+icon. It falls back to Edge if Chrome isn't installed. Pass a name to change
+the shortcut's label.
+
 ## Run it weekly
 
 - **Claude desktop app:** create a scheduled task that runs
@@ -74,7 +85,10 @@ Then open `~/ai-news/index.html` in a browser.
 skills/weekly-ai-news/
   SKILL.md               research and writing instructions
   assets/template.html   report template (styles, light/dark)
-  scripts/news_tools.py  YouTube feeds, page images, history, pruning, index
+  assets/favicon.ico     page and shortcut icon
+  scripts/news_tools.py  YouTube feeds, page images, history, pruning, index, shortcut
+skills/install-shortcut/
+  SKILL.md               /ai-news:install-shortcut command
 ```
 
 To track more YouTube channels, add them to `CHANNELS` in
