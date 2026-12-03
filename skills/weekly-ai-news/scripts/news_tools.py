@@ -11,6 +11,11 @@ Subcommands
   history --dir DIR [--weeks N]
       Print the stories covered in the last N weeks (default 4) from
       DIR/history.jsonl, oldest first.
+  prune --dir DIR [--months N]
+      Delete reports, image folders and history entries older than N months
+      (default 6).
+  index --dir DIR
+      Rebuild DIR/index.html listing every report with its headline and TL;DR.
 
 All output is JSON on stdout.
 """
@@ -194,6 +199,152 @@ def cmd_history(args):
     json.dump({"file": path, "exists": os.path.exists(path), "items": items}, sys.stdout, indent=2)
 
 
+# --- prune -----------------------------------------------------------------
+
+REPORT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.html$")
+DATE_DIR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def months_ago(today, months):
+    y, m = today.year, today.month - months
+    while m <= 0:
+        m += 12
+        y -= 1
+    day = min(today.day, [31, 29 if y % 4 == 0 and (y % 100 or y % 400 == 0) else 28,
+                          31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1])
+    return dt.date(y, m, day)
+
+
+def cmd_prune(args):
+    """Delete reports, their image folders and history entries older than N months.
+
+    Only touches files this skill creates: reports/YYYY-MM-DD.html,
+    reports/img/YYYY-MM-DD/ and lines in history.jsonl.
+    """
+    import shutil
+
+    cutoff = months_ago(dt.date.today(), args.months)
+    reports = os.path.join(args.dir, "reports")
+    removed = {"cutoff": cutoff.isoformat(), "reports": [], "image_dirs": [], "history_lines": 0}
+
+    if os.path.isdir(reports):
+        for name in os.listdir(reports):
+            m = REPORT_RE.match(name)
+            if m and parse_date(m.group(1)) < cutoff:
+                os.remove(os.path.join(reports, name))
+                removed["reports"].append(name)
+        img_root = os.path.join(reports, "img")
+        if os.path.isdir(img_root):
+            for name in os.listdir(img_root):
+                path = os.path.join(img_root, name)
+                if DATE_DIR_RE.match(name) and os.path.isdir(path) and parse_date(name) < cutoff:
+                    shutil.rmtree(path)
+                    removed["image_dirs"].append(name)
+
+    hist = os.path.join(args.dir, "history.jsonl")
+    if os.path.exists(hist):
+        keep = []
+        with open(hist, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    if parse_date(json.loads(line).get("week", "")) < cutoff:
+                        removed["history_lines"] += 1
+                        continue
+                except (ValueError, TypeError):
+                    pass
+                keep.append(line)
+        with open(hist, "w", encoding="utf-8") as f:
+            f.writelines(keep)
+
+    json.dump(removed, sys.stdout, indent=2)
+
+
+# --- index -----------------------------------------------------------------
+
+H1_RE = re.compile(r"<h1>(.*?)</h1>", re.S)
+RANGE_RE = re.compile(r'<div class="range">(.*?)</div>', re.S)
+TLDR_RE = re.compile(r'<div class="tldr">.*?<ul>(.*?)</ul>', re.S)
+STYLE_RE = re.compile(r"<style>.*?</style>", re.S)
+
+INDEX_CSS = """<style>
+  .issue { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+           padding: 18px 22px; margin-bottom: 16px; }
+  .issue h2 { margin: 0 0 2px; font-size: 20px; line-height: 1.3; }
+  .issue .meta { margin-bottom: 10px; }
+  .issue ul { margin: 0; padding-left: 20px; }
+  .issue li { margin-bottom: 4px; }
+  .issue.latest { border-left: 4px solid var(--accent); }
+  details summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  details[open] summary { margin-bottom: 8px; }
+</style>"""
+
+
+def cmd_index(args):
+    """Rebuild index.html: every report, newest first, with its headline and TL;DR."""
+    reports = os.path.join(args.dir, "reports")
+    entries = []
+    if os.path.isdir(reports):
+        for name in os.listdir(reports):
+            m = REPORT_RE.match(name)
+            if not m:
+                continue
+            with open(os.path.join(reports, name), encoding="utf-8") as f:
+                page = f.read()
+            h1 = H1_RE.search(page)
+            rng = RANGE_RE.search(page)
+            tldr = TLDR_RE.search(page)
+            entries.append({
+                "date": m.group(1),
+                "headline": h1.group(1).strip() if h1 else m.group(1),
+                "range": rng.group(1).strip() if rng else f"Week ending {m.group(1)}",
+                "tldr": tldr.group(1).strip() if tldr else "",
+            })
+    entries.sort(key=lambda e: e["date"], reverse=True)
+
+    tpl = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "template.html")
+    with open(tpl, encoding="utf-8") as f:
+        base_css = STYLE_RE.search(f.read()).group(0)
+
+    blocks = []
+    for i, e in enumerate(entries):
+        link = f'reports/{e["date"]}.html'
+        tldr = f"<ul>{e['tldr']}</ul>" if e["tldr"] else ""
+        if i > 0 and tldr:
+            tldr = f"<details><summary>TL;DR</summary>{tldr}</details>"
+        blocks.append(
+            f'<div class="issue{" latest" if i == 0 else ""}">'
+            f'<h2><a href="{link}">{e["headline"]}</a></h2>'
+            f'<div class="meta">{e["range"]}</div>{tldr}</div>'
+        )
+    body = "\n".join(blocks) or '<p class="empty">No issues yet.</p>'
+
+    html_out = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Weekly for Engineers · All issues</title>
+{base_css}
+{INDEX_CSS}
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="kicker">AI Weekly for Engineers</div>
+    <h1>All issues</h1>
+    <div class="range">{len(entries)} issue{"s" if len(entries) != 1 else ""} · issues older than {args.keep_months} months are removed automatically</div>
+  </header>
+{body}
+</main>
+</body>
+</html>
+"""
+    out = os.path.join(args.dir, "index.html")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html_out)
+    json.dump({"index": out, "issues": len(entries)}, sys.stdout, indent=2)
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -214,6 +365,16 @@ def main():
     h.add_argument("--dir", required=True)
     h.add_argument("--weeks", type=int, default=4)
     h.set_defaults(func=cmd_history)
+
+    p = sub.add_parser("prune")
+    p.add_argument("--dir", required=True)
+    p.add_argument("--months", type=int, default=6)
+    p.set_defaults(func=cmd_prune)
+
+    i = sub.add_parser("index")
+    i.add_argument("--dir", required=True)
+    i.add_argument("--keep-months", type=int, default=6)
+    i.set_defaults(func=cmd_index)
 
     args = ap.parse_args()
     args.func(args)

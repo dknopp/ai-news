@@ -25,9 +25,12 @@ stories it covered. The next run reads the last four weeks of history and skips
 anything already covered. The exceptions are real new developments (marked
 **Update**) and the week's dominant story (marked **Hot**).
 
+Issues older than 6 months are deleted automatically on each run, along with
+their images and history entries, so the folder and the index stay small.
+
 ```
 ~/ai-news/                 (or $AI_NEWS_DIR)
-  index.html               list of all issues
+  index.html               all issues with headline and TL;DR
   history.jsonl            stories already covered
   reports/
     2026-12-04.html
@@ -71,7 +74,7 @@ Then open `~/ai-news/index.html` in a browser.
 skills/weekly-ai-news/
   SKILL.md               research and writing instructions
   assets/template.html   report template (styles, light/dark)
-  scripts/news_tools.py  YouTube feeds, page images, history lookup
+  scripts/news_tools.py  YouTube feeds, page images, history, pruning, index
 ```
 
 To track more YouTube channels, add them to `CHANNELS` in

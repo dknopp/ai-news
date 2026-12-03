@@ -139,7 +139,7 @@ fill it in. Keep the CSS and structure. Replace every `{{PLACEHOLDER}}` and remo
 the example comment and example item.
 
 - **Headline:** a short title for the week's biggest theme.
-- **TL;DR:** 4–6 bullets, the things to know if you read nothing else.
+- **TL;DR:** 4–6 bullets, the things to know if you read nothing else. The index page reuses these bullets, so keep them self-contained.
 - **Each item:**
   - Title linked to the primary source.
   - Source name and date.
@@ -152,7 +152,7 @@ the example comment and example item.
   else to an empty string.
 - Escape `&`, `<`, `>` in text. Write in a direct, neutral, technical tone. No hype.
 
-## 5. Update history and index
+## 5. Update history, prune, rebuild index
 
 1. Append one JSON line per item to `OUT/history.jsonl` (create it if missing):
    ```
@@ -160,13 +160,21 @@ the example comment and example item.
    ```
    The `key` names the underlying story (e.g. `eu-ai-act-gpai-delay`) so later
    updates to the same story can be matched.
-2. Rewrite `OUT/index.html`: a simple page with the same look as the reports,
-   listing every file in `OUT/reports/*.html`, newest first, each linked
-   (`reports/DATE.html`) with its date and headline.
+2. Delete issues older than 6 months: their reports, image folders and history
+   lines. It only touches files this skill creates.
+   ```
+   python3 TOOLS prune --dir OUT --months 6
+   ```
+3. Rebuild the index page. It lists every remaining issue, newest first, with
+   its headline, date range and TL;DR (open for the latest issue, collapsed for
+   older ones). Don't write `index.html` by hand.
+   ```
+   python3 TOOLS index --dir OUT
+   ```
 
 ## 6. Finish
 
-Reply with the path to the report, the headline, the TL;DR bullets, and any
+Reply with the path to the report, the headline, the TL;DR bullets, anything pruned, and any
 section that came up empty or any source that failed. Do not paste the full
 report into the chat.
 
