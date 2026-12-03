@@ -1,10 +1,38 @@
 # ai-news
 
-A [Claude Code](https://claude.com/claude-code) plugin that writes a weekly,
-developer-focused digest of what happened in the world of AI, so you can keep
-up without reading everything.
+A [Claude Code](https://claude.com/claude-code) plugin that writes a weekly AI
+digest for senior software engineers: a nicely formatted HTML report with
+linked sources and article images, so you can keep up and keep learning
+without reading everything.
 
-> Status: early. The report format is still being defined.
+## What each issue covers
+
+| Section | What's in it |
+| --- | --- |
+| **Geopolitics & policy** | Regulation, hearings, export controls, international relations, public opinion |
+| **Up-and-coming trends** | Model releases, new dev tools and betas, new engineering approaches |
+| **Useful, popular skills** | Trending Claude Code skills, plugins and MCP servers, with install commands |
+| **Continued learning** | New videos from [IBM Technology](https://www.youtube.com/@IBMTechnology) and [AI Engineer](https://www.youtube.com/@aiDotEngineer), plus the week's best articles and courses |
+| **Cybersecurity & AI** | New risks, how companies defend, and how AI is improving security |
+
+Each item has a summary, a "why it matters" note for engineers, source links,
+and the article's preview image when there is one.
+
+## No repeats week to week
+
+Every issue is saved to a fixed folder along with a `history.jsonl` of the
+stories it covered. The next run reads the last four weeks of history and skips
+anything already covered. The exceptions are real new developments (marked
+**Update**) and the week's dominant story (marked **Hot**).
+
+```
+~/ai-news/                 (or $AI_NEWS_DIR)
+  index.html               list of all issues
+  history.jsonl            stories already covered
+  reports/
+    2026-12-04.html
+    img/2026-12-04/…       downloaded article images
+```
 
 ## Install
 
@@ -15,35 +43,39 @@ In Claude Code:
 /plugin install ai-news@ai-news
 ```
 
+Requires Python 3 (standard library only) for the helper script.
+
 ## Use
 
-Run it on demand:
-
 ```
-/ai-news:weekly-ai-news
+/ai-news:weekly-ai-news              # the 7 days ending today
+/ai-news:weekly-ai-news 2026-11-27   # the 7 days ending on that date
 ```
 
-Optionally pass an end date (`2026-12-04`) or a focus topic.
-
-The digest is saved to `ai-news/YYYY-MM-DD.md` in the folder you run it from.
+Then open `~/ai-news/index.html` in a browser.
 
 ## Run it weekly
 
 - **Claude desktop app:** create a scheduled task that runs
-  `/ai-news:weekly-ai-news` once a week.
-- **Cloud:** use `/schedule` in Claude Code to create a weekly cloud task with
-  the same prompt.
+  `/ai-news:weekly-ai-news` once a week (e.g. Friday morning).
+- **Cloud:** use `/schedule` in Claude Code to create a weekly task with the same
+  prompt. Cloud runs don't write to your machine, so point `AI_NEWS_DIR` at a
+  folder that persists (e.g. a git repo the task commits to).
 
 ## Layout
 
 ```
 .claude-plugin/
-  plugin.json        plugin manifest
-  marketplace.json   lets this repo be added as a marketplace
-skills/
-  weekly-ai-news/
-    SKILL.md         the digest skill
+  plugin.json            plugin manifest
+  marketplace.json       lets this repo be added as a marketplace
+skills/weekly-ai-news/
+  SKILL.md               research and writing instructions
+  assets/template.html   report template (styles, light/dark)
+  scripts/news_tools.py  YouTube feeds, page images, history lookup
 ```
+
+To track more YouTube channels, add them to `CHANNELS` in
+`scripts/news_tools.py`.
 
 ## License
 

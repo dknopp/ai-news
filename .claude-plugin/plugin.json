@@ -1,7 +1,7 @@
 {
   "name": "ai-news",
-  "version": "0.1.0",
-  "description": "Weekly AI news digest for developers: a skill that researches and writes a nicely formatted summary of what happened in AI this week. Designed to run on a schedule.",
+  "version": "0.2.0",
+  "description": "Weekly AI digest for senior engineers: geopolitics, trends, popular skills, learning resources and AI security, written as an HTML report that remembers past issues. Designed to run on a schedule.",
   "author": {
     "name": "Dan Knopp",
     "url": "https://github.com/dknopp"

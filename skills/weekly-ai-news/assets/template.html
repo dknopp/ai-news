@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!--
+  Template for one weekly report. Copy it, replace every {{PLACEHOLDER}},
+  repeat the <article class="item"> block once per story, and delete any
+  example markup you don't use. Keep the CSS as is.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Weekly · {{WEEK_START}} – {{WEEK_END}}</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #5f6368;
+    --border: #e4e4e0; --accent: #3b5bdb; --chip: #eef1fb;
+    --geo: #c2410c; --trends: #3b5bdb; --skills: #0f766e; --learn: #7c3aed; --sec: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111214; --card: #1a1b1e; --text: #e8e8ea; --muted: #a0a3a8;
+            --border: #2c2d31; --accent: #7c9cff; --chip: #23273a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header.top { margin-bottom: 32px; }
+  header.top .kicker { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--muted); }
+  header.top h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 4px; }
+  header.top .range { color: var(--muted); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  nav.toc a { background: var(--chip); padding: 4px 12px; border-radius: 999px; font-size: 14px; }
+  .tldr { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+          border-radius: 10px; padding: 18px 22px; margin-bottom: 40px; }
+  .tldr h2 { margin: 0 0 8px; font-size: 18px; }
+  .tldr ul { margin: 0; padding-left: 20px; }
+  section.sec { margin-bottom: 48px; }
+  section.sec > h2 { font-size: 24px; margin: 0 0 4px; padding-left: 12px; border-left: 5px solid var(--c, var(--accent)); }
+  section.sec > p.lede { color: var(--muted); margin: 0 0 18px; padding-left: 17px; }
+  #geopolitics { --c: var(--geo); } #trends { --c: var(--trends); } #skills { --c: var(--skills); }
+  #learning { --c: var(--learn); } #security { --c: var(--sec); }
+  article.item { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+                 overflow: hidden; margin-bottom: 16px; display: grid; grid-template-columns: 220px 1fr; }
+  article.item.noimg { grid-template-columns: 1fr; }
+  article.item .thumb { display: block; background: var(--chip); }
+  article.item .thumb img { width: 100%; height: 100%; min-height: 150px; object-fit: cover; display: block; }
+  article.item .body { padding: 16px 20px; }
+  article.item h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.35; }
+  article.item p { margin: 0 0 10px; }
+  .why { background: var(--chip); border-radius: 8px; padding: 8px 12px; font-size: 15px; }
+  .why strong { color: var(--c, var(--accent)); }
+  .meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .sources { font-size: 14px; margin-top: 10px; }
+  .sources a + a::before { content: " · "; color: var(--muted); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+           letter-spacing: .05em; padding: 2px 8px; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
+  .badge.update { background: #fde68a; color: #78350f; }
+  .badge.hot { background: #fecaca; color: #7f1d1d; }
+  .empty { color: var(--muted); font-style: italic; }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 16px; }
+  @media (max-width: 640px) {
+    article.item { grid-template-columns: 1fr; }
+    article.item .thumb img { max-height: 200px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="kicker">AI Weekly for Engineers</div>
+    <h1>{{HEADLINE}}</h1>
+    <div class="range">{{WEEK_START}} – {{WEEK_END}}</div>
+    <nav class="toc">
+      <a href="#geopolitics">Geopolitics</a>
+      <a href="#trends">Trends</a>
+      <a href="#skills">Skills</a>
+      <a href="#learning">Continued learning</a>
+      <a href="#security">Cybersecurity</a>
+    </nav>
+  </header>
+
+  <div class="tldr">
+    <h2>TL;DR</h2>
+    <ul>
+      <li>{{ONE_LINE_TAKEAWAY}}</li>
+    </ul>
+  </div>
+
+  <section class="sec" id="geopolitics">
+    <h2>Geopolitics &amp; policy</h2>
+    <p class="lede">Policy, regulation, public opinion and international events shaping AI.</p>
+
+    <!-- One block per story. Drop the .thumb link and add class "noimg" when there is no image. -->
+    <article class="item">
+      <a class="thumb" href="{{PRIMARY_URL}}"><img src="{{IMAGE_SRC}}" alt="" loading="lazy"></a>
+      <div class="body">
+        <h3><!-- optional: <span class="badge update">Update</span> or <span class="badge hot">Hot</span> --><a href="{{PRIMARY_URL}}">{{STORY_TITLE}}</a></h3>
+        <div class="meta">{{SOURCE_NAME}} · {{DATE}}</div>
+        <p>{{SUMMARY}}</p>
+        <div class="why"><strong>Why it matters:</strong> {{WHY_IT_MATTERS}}</div>
+        <div class="sources"><a href="{{URL_1}}">{{SOURCE_1}}</a><a href="{{URL_2}}">{{SOURCE_2}}</a></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="sec" id="trends">
+    <h2>Up-and-coming trends</h2>
+    <p class="lede">New models, tools, launches and engineering approaches worth knowing.</p>
+  </section>
+
+  <section class="sec" id="skills">
+    <h2>Useful, popular skills</h2>
+    <p class="lede">Claude Code skills, plugins and their equivalents in other agent tools that developers are adopting.</p>
+  </section>
+
+  <section class="sec" id="learning">
+    <h2>Continued learning</h2>
+    <p class="lede">Videos, talks, courses and deep-dives worth your time this week.</p>
+  </section>
+
+  <section class="sec" id="security">
+    <h2>Cybersecurity &amp; AI</h2>
+    <p class="lede">New risks, how companies are defending, and how AI is improving security.</p>
+  </section>
+
+  <footer>
+    Generated {{GENERATED_AT}} by the ai-news plugin for Claude Code. Summaries are AI-written from the linked sources. Check the source before relying on a detail.
+    · <a href="../index.html">All issues</a>{{PREVIOUS_LINK}}
+  </footer>
+</main>
+</body>
+</html>
