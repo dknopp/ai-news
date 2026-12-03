@@ -1,0 +1,13 @@
+{
+  "name": "ai-news",
+  "version": "0.1.0",
+  "description": "Weekly AI news digest for developers: a skill that researches and writes a nicely formatted summary of what happened in AI this week. Designed to run on a schedule.",
+  "author": {
+    "name": "Dan Knopp",
+    "url": "https://github.com/dknopp"
+  },
+  "homepage": "https://github.com/dknopp/ai-news",
+  "repository": "https://github.com/dknopp/ai-news",
+  "license": "MIT",
+  "keywords": ["ai", "news", "digest", "weekly", "newsletter", "schedule"]
+}
